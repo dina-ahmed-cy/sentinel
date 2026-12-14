@@ -61,8 +61,21 @@ curl -H "x-api-key: local-dev-key" http://localhost:3001/decisions/t-1
 | `npm run verify` | Tests, architecture boundary check, local smoke test, performance-table check |
 | `npm run bench` | Load and memory benchmarks plus the CPU profile; rewrites the tables in [docs/performance.md](docs/performance.md) |
 | `npm run smoke:aws` | Smoke test against the deployed stack; writes a record to [`evidence/aws/`](evidence/aws/) |
+| `npm run test:integration` | Integration tests of the AWS adapters against LocalStack (needs Docker; see below) |
 
 Deployment to AWS (one CloudFormation template, uploaded in the console): [docs/aws.md, section 6](docs/aws.md#6-deployment-process).
+
+## Integration tests with LocalStack
+
+`npm test` checks the AWS adapters against mocked SDK clients. The integration tests run the same adapters against the AWS APIs emulated by [LocalStack](https://github.com/localstack/localstack) in Docker: SQS (including the dead-letter queue after 3 receives), DynamoDB conditional writes, S3 whole and streamed reads, SNS delivery to a subscriber, SSM Parameter Store and Secrets Manager, CloudWatch metrics, and the scorer flow from the queue to DynamoDB and SNS.
+
+```bash
+docker compose up -d          # starts LocalStack 4.14.0 on 127.0.0.1:4566 (first pull is about 1 GB)
+npm run test:integration
+docker compose down
+```
+
+The image version is pinned: later LocalStack images need an account and an auth token.
 
 ## Repository layout
 
@@ -76,6 +89,7 @@ Deployment to AWS (one CloudFormation template, uploaded in the console): [docs/
 | [`test/`](test/) | Tests (Node.js test runner) |
 | [`scripts/`](scripts/) | Benchmarks, table renderer, smoke tests, repository checks |
 | [`infra/`](infra/) | CloudFormation template and deploy script |
+| [`docker-compose.yml`](docker-compose.yml) | LocalStack for the integration tests |
 | [`results/raw/`](results/raw/) | Raw benchmark results (JSON) and CPU profiles |
 | [`evidence/aws/`](evidence/aws/) | Records captured from the deployed stack |
 | [`docs/`](docs/) | Architecture, AWS, performance, solution design |

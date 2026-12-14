@@ -1,5 +1,8 @@
 import 'reflect-metadata';
 import { strict as assert } from 'node:assert';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
@@ -15,13 +18,17 @@ describe('local end to end: api -> queue -> scorer', () => {
   let api: INestApplication;
   let scorerUrl = '';
   let apiUrl = '';
+  const dataDir = mkdtempSync(join(tmpdir(), 'sentinel-e2e-'));
   const runtime = { commit: 'test', builtAt: 'test', instanceId: 'local', region: 'local', node: process.version };
   const headers = { 'content-type': 'application/json', 'x-api-key': 'test-key' };
   // Response bodies are untyped JSON in these tests.
   const json = async (res: Response): Promise<any> => res.json();
 
   before(async () => {
-    scorer = await NestFactory.create(ScorerModule.register({ config: testConfig('scorer', { MODEL_PASSES: '20' }), runtime, logger: silentLogger }), { logger: false });
+    const header = 'transactionId,cardRef,amount,currency,merchantCategory,country,homeCountry,channel,occurredAt';
+    const rows = Array.from({ length: 100 }, (_, i) => `imp-${i},card-${i},${i % 4 === 0 ? 6000 : 50},EGP,5411,EG,EG,card_present,2026-12-14T10:00:00Z`);
+    writeFileSync(join(dataDir, 'small.csv'), [header, ...rows].join('\n') + '\n');
+    scorer = await NestFactory.create(ScorerModule.register({ config: testConfig('scorer', { MODEL_PASSES: '20', LOCAL_DATA_DIR: dataDir }), runtime, logger: silentLogger }), { logger: false });
     scorer.use(requestLogging(silentLogger));
     await scorer.listen(0, '127.0.0.1');
     scorerUrl = `http://127.0.0.1:${(scorer.getHttpServer().address() as AddressInfo).port}`;
@@ -35,6 +42,7 @@ describe('local end to end: api -> queue -> scorer', () => {
   after(async () => {
     await api.close();
     await scorer.close();
+    rmSync(dataDir, { recursive: true, force: true });
   });
 
   async function waitForDecision(id: string): Promise<{ verdict: string; correlationId: string }> {
@@ -90,5 +98,38 @@ describe('local end to end: api -> queue -> scorer', () => {
     assert.equal(metrics.pool.mode, 'pool');
     assert.equal(typeof metrics.eventLoop.delayMs.p99, 'number');
     assert.ok(metrics.decisions.processed >= 1);
+  });
+
+  it('runs an import over HTTP and reads the report back', async () => {
+    const res = await fetch(`${scorerUrl}/imports`, { method: 'POST', headers, body: JSON.stringify({ objectKey: 'small.csv' }) });
+    assert.equal(res.status, 201);
+    const report = await json(res);
+    assert.equal(report.mode, 'stream', 'the default import mode is stream');
+    assert.equal(report.rows, 100);
+    assert.equal(report.verdicts.approve + report.verdicts.review + report.verdicts.block, 100);
+    const read = await fetch(`${scorerUrl}/imports/${report.importId}`, { headers });
+    assert.equal(read.status, 200);
+    assert.deepEqual(await json(read), report);
+  });
+
+  it('rejects unsafe object keys and unknown modes, and returns 404 for unknown ids', async () => {
+    const post = (body: unknown) => fetch(`${scorerUrl}/imports`, { method: 'POST', headers, body: JSON.stringify(body) });
+    assert.equal((await post({ objectKey: '../secret.csv' })).status, 400);
+    assert.equal((await post({ objectKey: 'small.csv', mode: 'fast' })).status, 400);
+    assert.equal((await post({})).status, 400);
+    assert.equal((await fetch(`${scorerUrl}/imports/unknown`, { headers })).status, 404);
+    assert.equal((await fetch(`${scorerUrl}/decisions/unknown`, { headers })).status, 404);
+  });
+
+  it('refuses an invalid event on the local queue route', async () => {
+    const res = await fetch(`${scorerUrl}/internal/queue/messages`, { method: 'POST', headers, body: JSON.stringify({ type: 'TransactionSubmitted', version: 1 }) });
+    assert.equal(res.status, 400);
+  });
+
+  it('resets the event-loop metrics', async () => {
+    const res = await fetch(`${scorerUrl}/metrics/reset`, { method: 'POST', headers });
+    assert.equal(res.status, 204);
+    const metrics = await json(await fetch(`${scorerUrl}/metrics`, { headers }));
+    assert.ok(metrics.eventLoop.sinceResetMs < 5000);
   });
 });

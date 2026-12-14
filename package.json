@@ -1,0 +1,53 @@
+{
+  "name": "sentinel-lite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two NestJS services that score card transactions asynchronously over a queue.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && node scripts/write-build-info.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test --test-reporter=spec \"dist/test/**/*.test.js\"",
+    "start:scorer": "node --env-file-if-exists=.env dist/src/scorer/main.js",
+    "start:api": "node --env-file-if-exists=.env dist/src/api/main.js",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "smoke:local": "node scripts/smoke-local.mjs",
+    "smoke:aws": "node scripts/smoke-aws.mjs",
+    "data:csv": "node scripts/generate-csv.mjs",
+    "bench:scoring": "node scripts/bench-scoring.mjs",
+    "bench:import": "node scripts/bench-import.mjs",
+    "bench": "node scripts/bench-scoring.mjs && node scripts/bench-import.mjs && node scripts/profile-scoring.mjs && node scripts/render-results.mjs",
+    "results:render": "node scripts/render-results.mjs",
+    "profile:scoring": "node scripts/profile-scoring.mjs",
+    "verify": "npm test && npm run check:boundaries && npm run smoke:local && npm run results:render -- --check"
+  },
+  "dependencies": {
+    "@aws-sdk/client-cloudwatch": "3.1189.0",
+    "@aws-sdk/client-dynamodb": "3.1189.0",
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/client-secrets-manager": "3.1189.0",
+    "@aws-sdk/client-sns": "3.1189.0",
+    "@aws-sdk/client-sqs": "3.1189.0",
+    "@aws-sdk/client-ssm": "3.1189.0",
+    "@aws-sdk/lib-dynamodb": "3.1189.0",
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-express": "11.2.12",
+    "csv-parse": "7.0.3",
+    "pino": "10.4.0",
+    "piscina": "5.4.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.8",
+    "autocannon": "9.0.0",
+    "aws-sdk-client-mock": "4.1.0",
+    "typescript": "5.9.3",
+    "yaml": "2.9.1"
+  }
+}

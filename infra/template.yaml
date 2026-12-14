@@ -1,0 +1,302 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Sentinel Lite. Two NestJS services (api, scorer) and a health probe on one
+  EC2 instance, with SQS (+ dead-letter queue), SNS, DynamoDB, S3, SSM Parameter
+  Store, Secrets Manager, CloudWatch Logs and a CloudWatch alarm. Upload this
+  file in the CloudFormation console.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Code }
+        Parameters: [RepoUrl, GitRef]
+      - Label: { default: Access and alerts }
+        Parameters: [AllowedCidr, AlertEmail]
+      - Label: { default: Compute }
+        Parameters: [InstanceType, LatestAmiId]
+
+Parameters:
+  RepoUrl:
+    Type: String
+    Description: HTTPS URL of the public Git repository, for example https://github.com/<user>/sentinel.git
+    AllowedPattern: '^https://.+\.git$'
+  GitRef:
+    Type: String
+    Description: Tag or commit SHA to deploy (not a branch, so the deployed code is fixed)
+    AllowedPattern: '^[A-Za-z0-9._/-]{1,100}$'
+  AllowedCidr:
+    Type: String
+    Description: The only address allowed to call the services, as a /32, for example 203.0.113.10/32
+    AllowedPattern: '^(\d{1,3}\.){3}\d{1,3}/\d{1,2}$'
+  AlertEmail:
+    Type: String
+    Description: Receives high-risk transaction alerts and health alarm notifications (confirm the two SNS emails)
+    AllowedPattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+  InstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.micro, t3.small]
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Resources:
+  # ---------- Messaging: event-driven link between api and scorer ----------
+  TransactionsDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600 # 14 days, for inspecting poison messages
+
+  TransactionsQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      ReceiveMessageWaitTimeSeconds: 20 # long polling
+      VisibilityTimeout: 60 # well above the worst-case scoring time
+      MessageRetentionPeriod: 345600 # 4 days
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt TransactionsDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Sentinel high-risk alerts
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+
+  OpsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Sentinel health alarm
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+
+  # ---------- Data: owned by the scorer ----------
+  DecisionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+
+  ImportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
+  # ---------- Configuration and secrets ----------
+  ConfigParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String # plain configuration, not a secret
+      Description: Sentinel scoring thresholds and alert cap (JSON)
+      Value: '{"reviewThreshold":40,"blockThreshold":70,"alertsPerMinute":5}'
+
+  ApiKeySecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: API key required in the x-api-key header of Sentinel write and read endpoints
+      GenerateSecretString:
+        PasswordLength: 40
+        ExcludePunctuation: true
+
+  # ---------- Logs ----------
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 7 }
+  ScorerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 7 }
+  ProbeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 7 }
+  BootstrapLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: 7 }
+
+  # ---------- Access ----------
+  InstanceSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Sentinel api (3000) and scorer (3001), reachable only from AllowedCidr
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 3000, ToPort: 3000, CidrIp: !Ref AllowedCidr }
+        - { IpProtocol: tcp, FromPort: 3001, ToPort: 3001, CidrIp: !Ref AllowedCidr }
+
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        # Session Manager shell for debugging: no SSH key, no port 22.
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: sentinel-least-privilege
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Queue
+                Effect: Allow
+                Action: [sqs:SendMessage, sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource: !GetAtt TransactionsQueue.Arn
+              - Sid: Decisions
+                Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:DescribeTable]
+                Resource: !GetAtt DecisionsTable.Arn
+              - Sid: Alerts
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AlertsTopic
+              - Sid: ImportsRead
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${ImportsBucket.Arn}/*'
+              - Sid: ImportsSampleUpload
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub '${ImportsBucket.Arn}/imports/*'
+              - Sid: Config
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ConfigParameter}'
+              - Sid: ApiKey
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref ApiKeySecret
+              - Sid: Logs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource:
+                  - !GetAtt ApiLogGroup.Arn
+                  - !GetAtt ScorerLogGroup.Arn
+                  - !GetAtt ProbeLogGroup.Arn
+                  - !GetAtt BootstrapLogGroup.Arn
+              - Sid: LogsDescribeGroups
+                Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: '*' # this API cannot be scoped to one log group
+              - Sid: HeartbeatMetric
+                Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*' # PutMetricData has no resource ARN; limited by namespace instead
+                Condition:
+                  StringEquals:
+                    cloudwatch:namespace: SentinelLite
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+
+  # ---------- Compute ----------
+  AppInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref InstanceProfile
+      SecurityGroupIds: [!GetAtt InstanceSecurityGroup.GroupId]
+      CreditSpecification: { CPUCredits: standard }
+      MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled, HttpPutResponseHopLimit: 1 }
+      Tags:
+        - { Key: Name, Value: !Sub '${AWS::StackName}-app' }
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          # Runs once, as root, on first boot. The real steps are in infra/deploy.sh
+          # in the repository, which can be re-run later from Session Manager.
+          set -euxo pipefail
+          export HOME=/root
+          mkdir -p /etc/sentinel
+          cat > /etc/sentinel/sentinel.env <<'EOF'
+          ADAPTERS=aws
+          AWS_REGION=${AWS::Region}
+          STACK_NAME=${AWS::StackName}
+          REPO_URL=${RepoUrl}
+          GIT_REF=${GitRef}
+          QUEUE_URL=${TransactionsQueue}
+          ALERT_TOPIC_ARN=${AlertsTopic}
+          TABLE_NAME=${DecisionsTable}
+          BUCKET_NAME=${ImportsBucket}
+          CONFIG_PARAMETER_NAME=${ConfigParameter}
+          API_KEY_SECRET_ARN=${ApiKeySecret}
+          METRIC_NAMESPACE=SentinelLite
+          SCORING_MODE=pool
+          IMPORT_MODE=stream
+          LOG_LEVEL=info
+          API_LOG_GROUP=${ApiLogGroup}
+          SCORER_LOG_GROUP=${ScorerLogGroup}
+          PROBE_LOG_GROUP=${ProbeLogGroup}
+          BOOTSTRAP_LOG_GROUP=${BootstrapLogGroup}
+          EOF
+          dnf install -y git
+          git clone ${RepoUrl} /opt/sentinel/app
+          git -C /opt/sentinel/app checkout ${GitRef}
+          bash /opt/sentinel/app/infra/deploy.sh
+
+  # ---------- Health alarm ----------
+  HealthAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: >
+        Fewer than 2 Sentinel services answered GET /health in 2 of the last 3
+        minutes, or the probe stopped reporting (missing data counts as breaching).
+      Namespace: SentinelLite
+      MetricName: HealthyServices
+      Dimensions:
+        - { Name: StackName, Value: !Ref AWS::StackName }
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 2
+      Threshold: 2
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref OpsTopic]
+      OKActions: [!Ref OpsTopic]
+
+Outputs:
+  ApiUrl:
+    Value: !Sub 'http://${AppInstance.PublicDnsName}:3000'
+  ScorerUrl:
+    Value: !Sub 'http://${AppInstance.PublicDnsName}:3001'
+  InstanceId:
+    Value: !Ref AppInstance
+  QueueUrl:
+    Value: !Ref TransactionsQueue
+  DeadLetterQueueUrl:
+    Value: !Ref TransactionsDeadLetterQueue
+  DecisionsTableName:
+    Value: !Ref DecisionsTable
+  ImportsBucketName:
+    Value: !Ref ImportsBucket
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
+  ConfigParameterName:
+    Value: !Ref ConfigParameter
+  ApiKeySecretArn:
+    Description: Open this secret in Secrets Manager and use "Retrieve secret value" to get the API key
+    Value: !Ref ApiKeySecret
+  HealthAlarmName:
+    Value: !Ref HealthAlarm
+  BootstrapLogGroupName:
+    Value: !Ref BootstrapLogGroup

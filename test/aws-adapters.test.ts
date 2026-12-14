@@ -1,15 +1,16 @@
 import { strict as assert } from 'node:assert';
 import { Readable } from 'node:stream';
 import { beforeEach, describe, it } from 'node:test';
-import { ConditionalCheckFailedException, DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { ConditionalCheckFailedException, DescribeTableCommand, DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import { PublishCommand, SNSClient } from '@aws-sdk/client-sns';
-import { DeleteMessageCommand, ReceiveMessageCommand, SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
+import { DeleteMessageCommand, GetQueueAttributesCommand, ReceiveMessageCommand, SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { PutMetricDataCommand, CloudWatchClient } from '@aws-sdk/client-cloudwatch';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { mockClient } from 'aws-sdk-client-mock';
+import { AwsReadinessProbe } from '../src/adapters/aws/aws-readiness';
 import { CloudWatchHeartbeat } from '../src/adapters/aws/cloudwatch-heartbeat';
 import { DynamoDecisionStore } from '../src/adapters/aws/dynamo-decision-store';
 import { applyRemoteConfig } from '../src/adapters/aws/remote-config';
@@ -183,5 +184,122 @@ describe('CloudWatchHeartbeat', () => {
     assert.deepEqual(input.MetricData?.[0].Dimensions, [{ Name: 'StackName', Value: 'sentinel' }]);
     assert.equal(input.MetricData?.[0].Value, 2);
     cw.restore();
+  });
+});
+
+describe('DynamoDecisionStore import reports', () => {
+  const ddb = mockClient(DynamoDBDocumentClient);
+  const store = () => new DynamoDecisionStore(DynamoDBDocumentClient.from(new DynamoDBClient({ region: 'us-east-1' })), 'decisions');
+  beforeEach(() => ddb.reset());
+  const report = {
+    importId: 'imp-1', objectKey: 'imports/a.csv', mode: 'stream' as const, rows: 2, invalidRows: 0,
+    verdicts: { approve: 2, review: 0, block: 0 }, topFlagged: [], startedAt: 'a', finishedAt: 'b', durationMs: 1,
+  };
+
+  it('stores a report under its own key prefix and reads it back without the key attributes', async () => {
+    ddb.on(PutCommand).resolves({});
+    await store().saveImportReport(report);
+    const put = ddb.commandCalls(PutCommand)[0].args[0].input;
+    assert.equal(put.Item?.pk, 'IMPORT#imp-1');
+    assert.equal(put.Item?.kind, 'import');
+
+    ddb.on(GetCommand).resolves({ Item: { ...put.Item } });
+    assert.deepEqual(await store().getImportReport('imp-1'), report);
+  });
+
+  it('returns undefined for an unknown import', async () => {
+    ddb.on(GetCommand).resolves({});
+    assert.equal(await store().getImportReport('missing'), undefined);
+  });
+});
+
+describe('S3ObjectStore whole-object read', () => {
+  const s3 = mockClient(S3Client);
+  beforeEach(() => s3.reset());
+
+  it('returns the whole object as a buffer', async () => {
+    s3.on(GetObjectCommand).resolves({ Body: { transformToByteArray: async () => new TextEncoder().encode('a,b\n') } as never });
+    const content = await new S3ObjectStore(new S3Client({ region: 'us-east-1' }), 'bucket').readAll('k.csv');
+    assert.equal(content.toString('utf8'), 'a,b\n');
+    assert.equal(s3.commandCalls(GetObjectCommand)[0].args[0].input.Bucket, 'bucket');
+  });
+
+  it('fails clearly when the object has no body', async () => {
+    s3.on(GetObjectCommand).resolves({});
+    await assert.rejects(new S3ObjectStore(new S3Client({ region: 'us-east-1' }), 'bucket').readAll('k.csv'), /has no body/);
+  });
+});
+
+describe('SqsQueueConsumer failure handling', () => {
+  const sqs = mockClient(SQSClient);
+  beforeEach(() => sqs.reset());
+
+  it('keeps polling after a failed receive', async () => {
+    sqs
+      .on(ReceiveMessageCommand)
+      .rejectsOnce(new Error('throttled'))
+      .resolvesOnce({ Messages: [{ MessageId: 'm', ReceiptHandle: 'rh', Body: JSON.stringify(event) }] })
+      .resolves({ Messages: [] });
+    sqs.on(DeleteMessageCommand).resolves({});
+    const consumer = new SqsQueueConsumer(new SQSClient({ region: 'us-east-1' }), QUEUE_URL, silentLogger);
+    const handled: string[] = [];
+    consumer.start(async (message) => {
+      handled.push(message.body.correlationId);
+      await message.ack();
+    }, 1);
+    await new Promise((r) => setTimeout(r, 1300)); // the retry waits 1 s
+    await consumer.stop();
+    assert.deepEqual(handled, ['corr-1']);
+    assert.equal(sqs.commandCalls(DeleteMessageCommand).length, 1);
+  });
+
+  it('leaves a message that is not JSON on the queue for the dead-letter queue', async () => {
+    sqs.on(ReceiveMessageCommand).resolvesOnce({ Messages: [{ MessageId: 'bad', ReceiptHandle: 'rh-bad', Body: '{not json' }] }).resolves({ Messages: [] });
+    const consumer = new SqsQueueConsumer(new SQSClient({ region: 'us-east-1' }), QUEUE_URL, silentLogger);
+    let called = false;
+    consumer.start(async () => void (called = true), 1);
+    await new Promise((r) => setTimeout(r, 50));
+    await consumer.stop();
+    assert.equal(called, false);
+    assert.equal(sqs.commandCalls(DeleteMessageCommand).length, 0);
+  });
+
+  it('waits for in-flight messages before stop() returns', async () => {
+    sqs.on(ReceiveMessageCommand).resolvesOnce({ Messages: [{ MessageId: 'm', ReceiptHandle: 'rh', Body: JSON.stringify(event) }] }).resolves({ Messages: [] });
+    sqs.on(DeleteMessageCommand).resolves({});
+    const consumer = new SqsQueueConsumer(new SQSClient({ region: 'us-east-1' }), QUEUE_URL, silentLogger);
+    let finished = false;
+    consumer.start(async (message) => {
+      await new Promise((r) => setTimeout(r, 150));
+      await message.ack();
+      finished = true;
+    }, 1);
+    await new Promise((r) => setTimeout(r, 30));
+    await consumer.stop();
+    assert.equal(finished, true, 'stop() returned before the handler finished');
+  });
+});
+
+describe('AwsReadinessProbe', () => {
+  const sqs = mockClient(SQSClient);
+  const ddb = mockClient(DynamoDBClient);
+  beforeEach(() => {
+    sqs.reset();
+    ddb.reset();
+  });
+
+  it('checks SQS and DynamoDB for the scorer and reports each one', async () => {
+    sqs.on(GetQueueAttributesCommand).resolves({ Attributes: { QueueArn: 'arn' } });
+    ddb.on(DescribeTableCommand).rejects(new Error('AccessDenied'));
+    const probe = new AwsReadinessProbe(new SQSClient({ region: 'us-east-1' }), QUEUE_URL, new DynamoDBClient({ region: 'us-east-1' }), 'decisions');
+    assert.deepEqual(await probe.check(), { sqs: 'up', dynamodb: 'down' });
+    assert.equal(ddb.commandCalls(DescribeTableCommand)[0].args[0].input.TableName, 'decisions');
+  });
+
+  it('checks only SQS for the api', async () => {
+    sqs.on(GetQueueAttributesCommand).rejects(new Error('timeout'));
+    const probe = new AwsReadinessProbe(new SQSClient({ region: 'us-east-1' }), QUEUE_URL);
+    assert.deepEqual(await probe.check(), { sqs: 'down' });
+    assert.equal(ddb.commandCalls(DescribeTableCommand).length, 0);
   });
 });

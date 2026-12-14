@@ -111,7 +111,7 @@ Load: 16 connections on `POST /score` and 20 req/s on `GET /health` at the same 
 ## 4. Finding found while measuring: unfair queue order in the worker pool
 
 **Symptom:**
-- In the first full benchmark run, every round of the 1-thread pool configuration had `/score` requests that never got an answer and hit autocannon's 10 s timeout.
+- While this benchmark was being developed, every round of the 1-thread pool configuration had `/score` requests that never got an answer and hit autocannon's 10 s timeout. The raw data of those runs was not kept; the regression test below reproduces the problem.
 - The median latency of the other requests was also lower than the queue length allows. This means part of the connections were stuck and the rest were served ahead of them.
 
 **Cause:**

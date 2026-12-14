@@ -58,7 +58,7 @@ curl -H "x-api-key: local-dev-key" http://localhost:3001/decisions/t-1
 | Command | What it does |
 | --- | --- |
 | `npm test` | Builds, then runs the unit, adapter, end-to-end and template tests |
-| `npm run verify` | Tests, architecture boundary check, local smoke test, performance-table check, docs check |
+| `npm run verify` | Tests, architecture boundary check, local smoke test, performance-table check |
 | `npm run bench` | Load and memory benchmarks plus the CPU profile; rewrites the tables in [docs/performance.md](docs/performance.md) |
 | `npm run smoke:aws` | Smoke test against the deployed stack; writes a record to [`evidence/aws/`](evidence/aws/) |
 

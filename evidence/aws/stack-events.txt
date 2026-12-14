@@ -1,0 +1,67 @@
+# CloudFormation events of stack "sentinel", region us-east-1, oldest first.
+# Source: CloudFormation console > sentinel > Events, copied as text on 2026-12-14.
+# Times converted to UTC. Format: time | logical id | status (detailed status) | status reason
+# Template: infra/template.yaml at tag v1.0 (commit 20cbf90).
+2026-12-14T03:08:22Z | sentinel | CREATE_IN_PROGRESS | User Initiated
+2026-12-14T03:08:26Z | BootstrapLogGroup | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | AlertsTopic | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | ScorerLogGroup | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | DecisionsTable | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | ProbeLogGroup | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | ApiLogGroup | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | ConfigParameter | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | InstanceSecurityGroup | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | ImportsBucket | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | OpsTopic | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | ApiKeySecret | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:26Z | TransactionsDeadLetterQueue | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:27Z | BootstrapLogGroup | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:27Z | ScorerLogGroup | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:27Z | ProbeLogGroup | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:27Z | ApiLogGroup | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:27Z | ConfigParameter | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:27Z | TransactionsDeadLetterQueue | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:27Z | DecisionsTable | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:27Z | ImportsBucket | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:27Z | TransactionsDeadLetterQueue | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:08:27Z | ConfigParameter | CREATE_COMPLETE | -
+2026-12-14T03:08:28Z | TransactionsQueue | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:28Z | InstanceSecurityGroup | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:28Z | TransactionsQueue | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:29Z | TransactionsQueue | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:08:29Z | ApiKeySecret | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:30Z | ApiKeySecret | CREATE_COMPLETE | -
+2026-12-14T03:08:33Z | AlertsTopic | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:33Z | OpsTopic | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:33Z | AlertsTopic | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:08:33Z | OpsTopic | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:08:34Z | HealthAlarm | CREATE_IN_PROGRESS | -
+2026-12-14T03:08:35Z | HealthAlarm | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:08:35Z | InstanceSecurityGroup | CREATE_COMPLETE | -
+2026-12-14T03:08:35Z | ProbeLogGroup | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:08:35Z | ScorerLogGroup | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:08:35Z | BootstrapLogGroup | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:08:35Z | ApiLogGroup | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:08:36Z | BootstrapLogGroup | CREATE_COMPLETE | -
+2026-12-14T03:08:36Z | ApiLogGroup | CREATE_COMPLETE | -
+2026-12-14T03:08:36Z | ProbeLogGroup | CREATE_COMPLETE | -
+2026-12-14T03:08:36Z | ScorerLogGroup | CREATE_COMPLETE | -
+2026-12-14T03:08:37Z | HealthAlarm | CREATE_COMPLETE | -
+2026-12-14T03:08:40Z | DecisionsTable | CREATE_COMPLETE | -
+2026-12-14T03:08:40Z | ImportsBucket | CREATE_COMPLETE | -
+2026-12-14T03:09:10Z | AlertsTopic | CREATE_COMPLETE | -
+2026-12-14T03:09:10Z | OpsTopic | CREATE_COMPLETE | -
+2026-12-14T03:09:28Z | TransactionsDeadLetterQueue | CREATE_COMPLETE | -
+2026-12-14T03:09:30Z | TransactionsQueue | CREATE_COMPLETE | -
+2026-12-14T03:09:32Z | InstanceRole | CREATE_IN_PROGRESS | -
+2026-12-14T03:09:33Z | InstanceRole | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:09:50Z | InstanceRole | CREATE_COMPLETE | -
+2026-12-14T03:09:50Z | InstanceProfile | CREATE_IN_PROGRESS | -
+2026-12-14T03:09:51Z | InstanceProfile | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:12:01Z | InstanceProfile | CREATE_COMPLETE | -
+2026-12-14T03:12:02Z | AppInstance | CREATE_IN_PROGRESS | -
+2026-12-14T03:12:04Z | AppInstance | CREATE_IN_PROGRESS | Resource creation Initiated
+2026-12-14T03:12:16Z | AppInstance | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:12:16Z | sentinel | CREATE_IN_PROGRESS (CONFIGURATION_COMPLETE) | Eventual consistency check initiated
+2026-12-14T03:12:16Z | AppInstance | CREATE_COMPLETE | -
+2026-12-14T03:12:18Z | sentinel | CREATE_COMPLETE | -

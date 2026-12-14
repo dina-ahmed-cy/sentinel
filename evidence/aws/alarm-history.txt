@@ -1,0 +1,21 @@
+# History of CloudWatch alarm sentinel-HealthAlarm-INfSiuoaDnyZ, region us-east-1, oldest first.
+# Source: CloudWatch console > Alarms > sentinel-HealthAlarm-INfSiuoaDnyZ > History, copied as text on 2026-12-14. Times in UTC.
+# Redacted: the AWS account id.
+2026-12-14T03:08:36Z | Configuration update | Alarm "sentinel-HealthAlarm-INfSiuoaDnyZ" created
+2026-12-14T03:09:44Z | State update | Alarm updated from Insufficient data to In alarm.
+2026-12-14T03:09:44Z | Action | Successfully executed action arn:aws:sns:us-east-1:<redacted-account>:sentinel-OpsTopic-tXcHKIB75Zz5
+2026-12-14T03:19:44Z | State update | Alarm updated from In alarm to OK.
+2026-12-14T03:19:44Z | Action | Successfully executed action arn:aws:sns:us-east-1:<redacted-account>:sentinel-OpsTopic-tXcHKIB75Zz5
+2026-12-14T03:26:44Z | State update | Alarm updated from OK to In alarm.
+2026-12-14T03:26:44Z | Action | Successfully executed action arn:aws:sns:us-east-1:<redacted-account>:sentinel-OpsTopic-tXcHKIB75Zz5
+2026-12-14T03:30:44Z | State update | Alarm updated from In alarm to OK.
+2026-12-14T03:30:44Z | Action | Successfully executed action arn:aws:sns:us-east-1:<redacted-account>:sentinel-OpsTopic-tXcHKIB75Zz5
+
+# What happened:
+# 03:09:44  In alarm right after creation: no heartbeat data yet while the instance was installing (missing data counts as breaching).
+# 03:16:13  Deployment finished (SENTINEL DEPLOY OK); the probe starts publishing HealthyServices = 2.
+# 03:19:44  OK.
+# ~03:23:45 Alarm test: "sudo systemctl stop sentinel-scorer" run on the instance through Session Manager.
+# 03:26:44  In alarm (HealthyServices below 2 in 2 of 3 one-minute periods); email sent through the OpsTopic.
+# ~03:28:00 "sudo systemctl start sentinel-scorer".
+# 03:30:44  OK again; email sent through the OpsTopic.

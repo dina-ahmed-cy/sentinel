@@ -1,0 +1,21 @@
+# Outputs of CloudFormation stack "sentinel", region us-east-1.
+# Source: CloudFormation console > sentinel > Outputs, copied as text on 2026-12-14.
+# Redacted: the AWS account id and the public host name of the instance.
+AlertsTopicArn          arn:aws:sns:us-east-1:<redacted-account>:sentinel-AlertsTopic-DYSNpJ7dRDbB
+ApiKeySecretArn         arn:aws:secretsmanager:us-east-1:<redacted-account>:secret:ApiKeySecret-Vz4vTpwZ3DRJ-c2ynVL
+ApiUrl                  http://<redacted-host>:3000
+BootstrapLogGroupName   sentinel-BootstrapLogGroup-H39exvHmb727
+ConfigParameterName     CFN-ConfigParameter-mkfvslEwyp6u
+DeadLetterQueueUrl      https://sqs.us-east-1.amazonaws.com/<redacted-account>/sentinel-TransactionsDeadLetterQueue-yPCb2ZmbJeER
+DecisionsTableName      sentinel-DecisionsTable-1BKF1HFY0F2VA
+HealthAlarmName         sentinel-HealthAlarm-INfSiuoaDnyZ
+ImportsBucketName       sentinel-importsbucket-je2lzldafej7
+InstanceId              i-0e3cb6cd486eb0509
+QueueUrl                https://sqs.us-east-1.amazonaws.com/<redacted-account>/sentinel-TransactionsQueue-gc3YDoUlRuv6
+ScorerUrl               http://<redacted-host>:3001
+
+# Last lines of the bootstrap log (log group sentinel-BootstrapLogGroup-H39exvHmb727, stream i-0e3cb6cd486eb0509):
+port 3000 healthy
+port 3001 healthy
+SENTINEL DEPLOY OK 20cbf90ec0f27a8e3342eb4b2a2fdadea265dbf8
+# cloud-init finished at 2026-12-14T03:16:13Z

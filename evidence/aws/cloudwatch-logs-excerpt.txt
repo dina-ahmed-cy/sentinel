@@ -1,0 +1,11 @@
+# One transaction followed across both services in CloudWatch Logs.
+# Transaction smoke-2026-12-14T03-19-39-980Z-high, sent by the smoke test (see smoke-2026-12-14T03-19-39-980Z.json).
+# Search: correlation id e52aca44-11d0-4f8f-971f-e585aa3f4e01, 2026-12-14 03:15 to 03:30 UTC, all streams.
+# Every line below is from log stream i-0e3cb6cd486eb0509. Format: ingestion time, then the JSON log line.
+
+## Log group sentinel-ApiLogGroup-uleooLEH5RwY (api service)
+2026-12-14T03:19:40.301Z {"level":"info","time":"2026-12-14T03:19:40.156Z","service":"api","transactionId":"smoke-2026-12-14T03-19-39-980Z-high","correlationId":"e52aca44-11d0-4f8f-971f-e585aa3f4e01","msg":"transaction published"}
+2026-12-14T03:19:41.553Z {"level":"info","time":"2026-12-14T03:19:40.157Z","service":"api","correlationId":"e52aca44-11d0-4f8f-971f-e585aa3f4e01","method":"POST","path":"/transactions","status":202,"durationMs":11.4,"msg":"request"}
+
+## Log group sentinel-ScorerLogGroup-HMuLpUZNlmHk (scorer service)
+2026-12-14T03:19:40.440Z {"level":"info","time":"2026-12-14T03:19:40.181Z","service":"scorer","transactionId":"smoke-2026-12-14T03-19-39-980Z-high","correlationId":"e52aca44-11d0-4f8f-971f-e585aa3f4e01","verdict":"block","score":83.64,"msg":"decision stored"}

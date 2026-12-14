@@ -1,0 +1,213 @@
+{
+  "kind": "aws-smoke-test",
+  "ranAt": "2026-12-14T03:19:42.674Z",
+  "target": {
+    "apiUrl": "http://<redacted-host>:3000",
+    "scorerUrl": "http://<redacted-host>:3001"
+  },
+  "passed": true,
+  "steps": [
+    {
+      "name": "api /health reports the deployed commit and AWS adapters",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:39.980Z",
+      "detail": {
+        "status": "ok",
+        "service": "api",
+        "commit": "20cbf90ec0f27a8e3342eb4b2a2fdadea265dbf8",
+        "builtAt": "2026-12-14T03:15:51.436Z",
+        "region": "us-east-1",
+        "instanceId": "i-0e3cb6cd486eb0509",
+        "node": "v22.24.0",
+        "adapters": "aws",
+        "uptimeSec": 221
+      }
+    },
+    {
+      "name": "scorer /health reports the deployed commit and AWS adapters",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:40.342Z",
+      "detail": {
+        "status": "ok",
+        "service": "scorer",
+        "commit": "20cbf90ec0f27a8e3342eb4b2a2fdadea265dbf8",
+        "builtAt": "2026-12-14T03:15:51.436Z",
+        "region": "us-east-1",
+        "instanceId": "i-0e3cb6cd486eb0509",
+        "node": "v22.24.0",
+        "adapters": "aws",
+        "scoringMode": "pool",
+        "importMode": "stream",
+        "uptimeSec": 222
+      }
+    },
+    {
+      "name": "api readiness: SQS reachable",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:40.600Z",
+      "detail": {
+        "status": "ready",
+        "service": "api",
+        "checks": {
+          "sqs": "up"
+        }
+      }
+    },
+    {
+      "name": "scorer readiness: SQS and DynamoDB reachable",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:40.757Z",
+      "detail": {
+        "status": "ready",
+        "service": "scorer",
+        "checks": {
+          "sqs": "up",
+          "dynamodb": "up"
+        }
+      }
+    },
+    {
+      "name": "api accepts the low-risk transaction and publishes it to SQS (202)",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:40.926Z",
+      "detail": {
+        "status": "queued",
+        "transactionId": "smoke-2026-12-14T03-19-39-980Z-low",
+        "correlationId": "d12340ba-1334-4c13-9dfb-16113ad1f8fa",
+        "submittedAt": "2026-12-14T03:19:39.856Z"
+      }
+    },
+    {
+      "name": "api accepts the high-risk transaction and publishes it to SQS (202)",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:41.102Z",
+      "detail": {
+        "status": "queued",
+        "transactionId": "smoke-2026-12-14T03-19-39-980Z-high",
+        "correlationId": "e52aca44-11d0-4f8f-971f-e585aa3f4e01",
+        "submittedAt": "2026-12-14T03:19:40.146Z"
+      }
+    },
+    {
+      "name": "scorer consumed the low-risk event from SQS and stored \"approve\" in DynamoDB",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:41.380Z",
+      "detail": {
+        "scoredAt": "2026-12-14T03:19:39.908Z",
+        "ruleScore": 0,
+        "reasons": [],
+        "modelScore": 22.67,
+        "cardRef": "card-smoke",
+        "verdict": "approve",
+        "score": 22.67,
+        "correlationId": "d12340ba-1334-4c13-9dfb-16113ad1f8fa",
+        "transactionId": "smoke-2026-12-14T03-19-39-980Z-low",
+        "observedAfterPolls": 1
+      }
+    },
+    {
+      "name": "scorer consumed the high-risk event from SQS and stored \"block\" in DynamoDB",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:41.519Z",
+      "detail": {
+        "scoredAt": "2026-12-14T03:19:40.171Z",
+        "ruleScore": 60,
+        "reasons": [
+          "amount_over_5000",
+          "foreign_country",
+          "high_risk_merchant_category",
+          "online_cross_border",
+          "night_time_utc"
+        ],
+        "modelScore": 23.64,
+        "cardRef": "card-smoke",
+        "verdict": "block",
+        "score": 83.64,
+        "correlationId": "e52aca44-11d0-4f8f-971f-e585aa3f4e01",
+        "transactionId": "smoke-2026-12-14T03-19-39-980Z-high",
+        "observedAfterPolls": 1
+      }
+    },
+    {
+      "name": "scorer streams imports/sample-10k.csv from S3 and stores the report in DynamoDB",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:41.787Z",
+      "detail": {
+        "importId": "a8eb7305-0e33-42c3-9523-9529a1622a15",
+        "objectKey": "imports/sample-10k.csv",
+        "mode": "stream",
+        "rows": 10000,
+        "invalidRows": 0,
+        "verdicts": {
+          "approve": 9269,
+          "review": 731,
+          "block": 0
+        },
+        "topFlagged": [
+          {
+            "transactionId": "tx-42-3",
+            "score": 60,
+            "reasons": [
+              "amount_over_5000",
+              "foreign_country",
+              "high_risk_merchant_category",
+              "online_cross_border",
+              "night_time_utc"
+            ]
+          },
+          {
+            "transactionId": "tx-42-65",
+            "score": 60,
+            "reasons": [
+              "amount_over_5000",
+              "foreign_country",
+              "high_risk_merchant_category",
+              "online_cross_border"
+            ]
+          },
+          {
+            "transactionId": "tx-42-68",
+            "score": 60,
+            "reasons": [
+              "amount_over_5000",
+              "foreign_country",
+              "high_risk_merchant_category",
+              "online_cross_border"
+            ]
+          },
+          {
+            "transactionId": "tx-42-114",
+            "score": 60,
+            "reasons": [
+              "amount_over_5000",
+              "foreign_country",
+              "high_risk_merchant_category",
+              "online_cross_border"
+            ]
+          },
+          {
+            "transactionId": "tx-42-117",
+            "score": 60,
+            "reasons": [
+              "amount_over_5000",
+              "foreign_country",
+              "high_risk_merchant_category",
+              "online_cross_border"
+            ]
+          }
+        ],
+        "startedAt": "2026-12-14T03:19:40.709Z",
+        "finishedAt": "2026-12-14T03:19:41.168Z",
+        "durationMs": 459
+      }
+    },
+    {
+      "name": "request without x-api-key is refused (401)",
+      "ok": true,
+      "startedAt": "2026-12-14T03:19:42.540Z",
+      "detail": {
+        "status": 401
+      }
+    }
+  ]
+}

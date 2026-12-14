@@ -1,0 +1,58 @@
+{
+  "mode": "inline",
+  "poolSize": 0,
+  "profileFile": "scorer-inline.cpuprofile",
+  "totalSampledMs": 8043,
+  "top": [
+    {
+      "function": "runRiskModel domain/risk-model.js:109",
+      "selfMs": 3240,
+      "percent": 40.3
+    },
+    {
+      "function": "forward domain/risk-model.js:84",
+      "selfMs": 2312,
+      "percent": 28.7
+    },
+    {
+      "function": "(idle)",
+      "selfMs": 1902,
+      "percent": 23.7
+    },
+    {
+      "function": "post node:inspector:115",
+      "selfMs": 40,
+      "percent": 0.5
+    },
+    {
+      "function": "writev",
+      "selfMs": 38,
+      "percent": 0.5
+    },
+    {
+      "function": "(garbage collector)",
+      "selfMs": 28,
+      "percent": 0.4
+    },
+    {
+      "function": "(program)",
+      "selfMs": 25,
+      "percent": 0.3
+    },
+    {
+      "function": "writeHead node:_http_server:348",
+      "selfMs": 20,
+      "percent": 0.2
+    },
+    {
+      "function": "next router/index.js:189",
+      "selfMs": 16,
+      "percent": 0.2
+    },
+    {
+      "function": "read lib/read.js:45",
+      "selfMs": 13,
+      "percent": 0.2
+    }
+  ]
+}

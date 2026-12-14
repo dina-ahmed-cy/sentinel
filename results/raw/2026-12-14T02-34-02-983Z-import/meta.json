@@ -1,0 +1,25 @@
+{
+  "kind": "import",
+  "runId": "2026-12-14T02-34-02-983Z-import",
+  "startedAt": "2026-12-14T02:34:02.985Z",
+  "measuredCommit": "324eff893b7c56696ce5cb65923c88a3bf6c9594",
+  "dirtyTree": false,
+  "machine": {
+    "platform": "Windows_NT 10.0.26300 x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "logicalCores": 20,
+    "totalMemoryGiB": 23.7,
+    "node": "v22.16.0"
+  },
+  "note": "Local machine, local adapters (no AWS calls). Numbers describe this machine only.",
+  "settings": {
+    "ROUNDS": 3,
+    "SIZES": [
+      100000,
+      250000,
+      500000
+    ],
+    "SEED": 42,
+    "HEAP_CAP_MB": 64
+  }
+}

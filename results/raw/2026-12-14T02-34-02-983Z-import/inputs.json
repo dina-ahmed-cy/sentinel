@@ -1,0 +1,20 @@
+[
+  {
+    "out": "data/bench/tx-100000-seed42.csv",
+    "rows": 100000,
+    "seed": 42,
+    "sha256": "49a791e0f1daa4eaecd1b2e25d1db5ecdac5fb8a30ece7cb0ae6b59f1c7f7dcb"
+  },
+  {
+    "out": "data/bench/tx-250000-seed42.csv",
+    "rows": 250000,
+    "seed": 42,
+    "sha256": "d9f9fe71a8745e940e5e8db55f27587db78765eebd1008efd217a5161c4a32b6"
+  },
+  {
+    "out": "data/bench/tx-500000-seed42.csv",
+    "rows": 500000,
+    "seed": 42,
+    "sha256": "1948a1ba10393cc86b2165ae1216c164db547dad2e33cc4cb0adb6cc30c37fcb"
+  }
+]

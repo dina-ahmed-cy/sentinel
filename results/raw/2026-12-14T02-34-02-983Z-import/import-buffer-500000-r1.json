@@ -1,0 +1,20 @@
+{
+  "round": 1,
+  "rows": 500000,
+  "fileBytes": 38223139,
+  "mode": "buffer",
+  "file": "tx-500000-seed42.csv",
+  "invalidRows": 0,
+  "verdicts": {
+    "approve": 460304,
+    "review": 39696,
+    "block": 0
+  },
+  "elapsedMs": 2360,
+  "rowsPerSec": 211895,
+  "baselineRssBytes": 66031616,
+  "maxRssBytes": 326828032,
+  "heapUsedAfterBytes": 198092640,
+  "node": "v22.16.0",
+  "maxOldSpaceSizeFlag": null
+}

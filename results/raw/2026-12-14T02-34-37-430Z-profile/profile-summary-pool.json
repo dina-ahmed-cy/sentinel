@@ -1,0 +1,58 @@
+{
+  "mode": "pool",
+  "poolSize": 1,
+  "profileFile": "scorer-pool.cpuprofile",
+  "totalSampledMs": 8046,
+  "top": [
+    {
+      "function": "(idle)",
+      "selfMs": 7442,
+      "percent": 92.5
+    },
+    {
+      "function": "writev",
+      "selfMs": 53,
+      "percent": 0.7
+    },
+    {
+      "function": "post node:inspector:115",
+      "selfMs": 42,
+      "percent": 0.5
+    },
+    {
+      "function": "(program)",
+      "selfMs": 41,
+      "percent": 0.5
+    },
+    {
+      "function": "writeHead node:_http_server:348",
+      "selfMs": 24,
+      "percent": 0.3
+    },
+    {
+      "function": "(garbage collector)",
+      "selfMs": 22,
+      "percent": 0.3
+    },
+    {
+      "function": "Readable.read streams/readable:647",
+      "selfMs": 14,
+      "percent": 0.2
+    },
+    {
+      "function": "getHighWaterMark streams/state:33",
+      "selfMs": 12,
+      "percent": 0.1
+    },
+    {
+      "function": "_storeHeader node:_http_outgoing:454",
+      "selfMs": 11,
+      "percent": 0.1
+    },
+    {
+      "function": "parse types/json.js:76",
+      "selfMs": 10,
+      "percent": 0.1
+    }
+  ]
+}

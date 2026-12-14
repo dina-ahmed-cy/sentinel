@@ -1,0 +1,59 @@
+{
+  "config": "inline",
+  "label": "Before: inline on the main thread",
+  "round": 2,
+  "score": {
+    "requestsPerSec": 204.6,
+    "latencyMs": {
+      "p50": 77,
+      "p90": 80,
+      "p99": 95,
+      "max": 103
+    },
+    "total2xx": 2046,
+    "non2xx": 0,
+    "errors": 0,
+    "timeouts": 0
+  },
+  "health": {
+    "requestsPerSec": 18.5,
+    "latencyMs": {
+      "p50": 37,
+      "p90": 70,
+      "p99": 79,
+      "max": 95
+    },
+    "total2xx": 185,
+    "non2xx": 0,
+    "errors": 0,
+    "timeouts": 0
+  },
+  "eventLoopIdle": {
+    "delayMs": {
+      "p50": 15.99,
+      "p90": 19.38,
+      "p99": 21.15,
+      "max": 23.05,
+      "mean": 16.43
+    },
+    "utilization": 0.003,
+    "sinceResetMs": 2007
+  },
+  "eventLoopUnderLoad": {
+    "delayMs": {
+      "p50": 74.32,
+      "p90": 79.3,
+      "p99": 91.55,
+      "max": 99.02,
+      "mean": 75.57
+    },
+    "utilization": 1,
+    "sinceResetMs": 10099
+  },
+  "pool": {
+    "mode": "inline",
+    "threads": 0,
+    "queued": 0,
+    "completed": 0
+  }
+}

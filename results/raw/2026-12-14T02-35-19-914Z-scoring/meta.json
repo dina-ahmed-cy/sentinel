@@ -1,0 +1,47 @@
+{
+  "kind": "scoring",
+  "runId": "2026-12-14T02-35-19-914Z-scoring",
+  "startedAt": "2026-12-14T02:35:19.916Z",
+  "measuredCommit": "324eff893b7c56696ce5cb65923c88a3bf6c9594",
+  "dirtyTree": false,
+  "machine": {
+    "platform": "Windows_NT 10.0.26300 x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "logicalCores": 20,
+    "totalMemoryGiB": 23.7,
+    "node": "v22.16.0"
+  },
+  "note": "Local machine, local adapters (no AWS calls). Numbers describe this machine only.",
+  "settings": {
+    "ROUNDS": 3,
+    "DURATION_SEC": 10,
+    "CONNECTIONS": 16,
+    "HEALTH_RATE": 20,
+    "modelPasses": 1000,
+    "configs": [
+      {
+        "name": "inline",
+        "label": "Before: inline on the main thread",
+        "env": {
+          "SCORING_MODE": "inline"
+        }
+      },
+      {
+        "name": "pool-1",
+        "label": "After: worker pool, 1 thread",
+        "env": {
+          "SCORING_MODE": "pool",
+          "POOL_SIZE": "1"
+        }
+      },
+      {
+        "name": "pool-19",
+        "label": "After: worker pool, 19 threads (default)",
+        "env": {
+          "SCORING_MODE": "pool",
+          "POOL_SIZE": "19"
+        }
+      }
+    ]
+  }
+}

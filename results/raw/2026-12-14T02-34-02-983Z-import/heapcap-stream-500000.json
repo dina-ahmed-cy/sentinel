@@ -1,0 +1,26 @@
+{
+  "mode": "stream",
+  "rows": 500000,
+  "heapCapMb": 64,
+  "exitCode": 0,
+  "completed": true,
+  "result": {
+    "mode": "stream",
+    "file": "tx-500000-seed42.csv",
+    "rows": 500000,
+    "invalidRows": 0,
+    "verdicts": {
+      "approve": 460304,
+      "review": 39696,
+      "block": 0
+    },
+    "elapsedMs": 2487,
+    "rowsPerSec": 201085,
+    "baselineRssBytes": 64950272,
+    "maxRssBytes": 70971392,
+    "heapUsedAfterBytes": 7974768,
+    "node": "v22.16.0",
+    "maxOldSpaceSizeFlag": "--max-old-space-size=64"
+  },
+  "stderrTail": ""
+}

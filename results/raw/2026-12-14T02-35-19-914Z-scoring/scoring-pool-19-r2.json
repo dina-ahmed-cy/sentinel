@@ -1,0 +1,59 @@
+{
+  "config": "pool-19",
+  "label": "After: worker pool, 19 threads (default)",
+  "round": 2,
+  "score": {
+    "requestsPerSec": 2051.5,
+    "latencyMs": {
+      "p50": 8,
+      "p90": 9,
+      "p99": 10,
+      "max": 38
+    },
+    "total2xx": 20509,
+    "non2xx": 0,
+    "errors": 0,
+    "timeouts": 0
+  },
+  "health": {
+    "requestsPerSec": 20,
+    "latencyMs": {
+      "p50": 0,
+      "p90": 0,
+      "p99": 6,
+      "max": 8
+    },
+    "total2xx": 200,
+    "non2xx": 0,
+    "errors": 0,
+    "timeouts": 0
+  },
+  "eventLoopIdle": {
+    "delayMs": {
+      "p50": 16.17,
+      "p90": 19.42,
+      "p99": 24.72,
+      "max": 36.73,
+      "mean": 16.71
+    },
+    "utilization": 0.004,
+    "sinceResetMs": 2017
+  },
+  "eventLoopUnderLoad": {
+    "delayMs": {
+      "p50": 10.03,
+      "p90": 10.58,
+      "p99": 11.44,
+      "max": 13.15,
+      "mean": 10.07
+    },
+    "utilization": 0.705,
+    "sinceResetMs": 10010
+  },
+  "pool": {
+    "mode": "pool",
+    "threads": 19,
+    "queued": 0,
+    "completed": 22805
+  }
+}

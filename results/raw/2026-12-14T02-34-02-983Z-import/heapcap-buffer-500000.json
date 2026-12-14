@@ -1,0 +1,9 @@
+{
+  "mode": "buffer",
+  "rows": 500000,
+  "heapCapMb": 64,
+  "exitCode": 134,
+  "completed": false,
+  "result": null,
+  "stderrTail": "13: 00007FF749054747 v8::Isolate::GetHeapProfiler+103127\r\n14: 00007FF7491EDCAB v8::String::NewFromUtf8+155\r\n15: 00007FF7484E74CB v8::CTypeInfoBuilder<__int64>::Build+22059\r\n16: 00007FF7486956D7 node::OnFatalError+177511\r\n17: 00007FF74920E6FB v8::PropertyDescriptor::writable+80603\r\n18: 00007FF6C945E76B"
+}

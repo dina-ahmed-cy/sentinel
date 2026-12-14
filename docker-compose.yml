@@ -1,0 +1,10 @@
+# LocalStack: local emulation of the AWS APIs used by the integration tests
+# (npm run test:integration). Version 4.14.0 is pinned on purpose: it is the
+# last LocalStack image that starts without an account or auth token.
+services:
+  localstack:
+    image: localstack/localstack:4.14.0
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      - SERVICES=sqs,sns,dynamodb,s3,ssm,secretsmanager,cloudwatch

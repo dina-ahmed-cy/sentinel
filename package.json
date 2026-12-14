@@ -14,6 +14,7 @@
     "start:scorer": "node --env-file-if-exists=.env dist/src/scorer/main.js",
     "start:api": "node --env-file-if-exists=.env dist/src/api/main.js",
     "check:boundaries": "node scripts/check-boundaries.mjs",
+    "test:integration": "npm run build && node --test --test-reporter=spec --test-concurrency=1 \"dist/test/**/*.integration.js\"",
     "smoke:local": "node scripts/smoke-local.mjs",
     "smoke:aws": "node scripts/smoke-aws.mjs",
     "data:csv": "node scripts/generate-csv.mjs",
